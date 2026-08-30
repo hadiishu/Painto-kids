@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painto Kids 🎨</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(135deg,#fff4c4,#dff5ff 55%,#f8e4ff);min-height:100vh;color:#27324a}
+header{text-align:center;padding:24px 12px 14px}h1{font-size:clamp(38px,9vw,68px);margin:0;font-weight:900;letter-spacing:-2px}h1 span{display:inline-block;animation:bob 1.8s infinite ease-in-out}h1 span:nth-child(2){animation-delay:.15s}h1 span:nth-child(3){animation-delay:.3s}h1 span:nth-child(4){animation-delay:.45s}h1 span:nth-child(5){animation-delay:.6s}h1 span:nth-child(6){animation-delay:.75s}h1 span:nth-child(7){animation-delay:.9s}
+@keyframes bob{50%{transform:translateY(-7px) rotate(2deg)}}header p{margin:4px 0;font-size:18px;font-weight:700}
+.app{width:min(1100px,94%);margin:auto;background:#ffffffdd;backdrop-filter:blur(6px);border-radius:30px;padding:16px;box-shadow:0 18px 50px #3b42652b}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;margin-bottom:12px}
+button,.picker{border:0;border-radius:16px;padding:11px 14px;font-weight:800;background:#eef2ff;cursor:pointer;box-shadow:0 3px 0 #d8def0;transition:.15s}
+button:hover{transform:translateY(-2px)}button:active{transform:translateY(1px);box-shadow:none}.active{outline:3px solid #8b5cf6}
+.picker{display:flex;align-items:center;gap:7px}input[type=color]{width:42px;height:34px;border:0;background:none;padding:0}input[type=range]{width:110px}
+.canvasbox{background:#edf3f9;border-radius:22px;padding:10px}canvas{display:block;width:100%;height:auto;background:#fff;border-radius:15px;touch-action:none;cursor:crosshair}
+.templates{text-align:center;padding-top:12px}.templates h2{margin:4px 0 8px;font-size:22px}.templates button{margin:4px;background:#fff4fb}
+.footer{text-align:center;font-size:13px;color:#667085;margin:12px}
+</style>
+</head>
+<body>
+<header>
+<h1><span>🎨</span> <span>P</span><span>a</span><span>i</span><span>n</span><span>t</span><span>o</span> <span>Kids</span></h1>
+<p>🌈 Draw • Color • Create • Have Fun! 🌈</p>
+</header>
+<main class="app">
+<div class="toolbar">
+<button id="brush" class="active">🖌️ Brush</button>
+<button id="pencil">✏️ Pencil</button>
+<button id="eraser">🧽 Eraser</button>
+<label class="picker">🎨 <input id="color" type="color" value="#ff4d6d"></label>
+<label class="picker">Size <input id="size" type="range" min="2" max="45" value="9"></label>
+<button id="undo">↩️ Undo</button><button id="redo">↪️ Redo</button>
+<button id="clear">🗑️ Clear</button><button id="save">💾 Save</button>
+</div>
+<div class="canvasbox"><canvas id="canvas" width="1000" height="650"></canvas></div>
+<section class="templates">
+<h2>⭐ Choose a picture to color</h2>
+<button data-t="sun">☀️ Sun</button><button data-t="house">🏠 House</button>
+<button data-t="flower">🌸 Flower</button><button data-t="balloon">🎈 Balloon</button>
+<button data-t="fish">🐟 Fish</button><button data-t="tree">🌳 Tree</button>
+</section>
+<p class="footer">Made for little artists 💛 • Painto Kids</p>
+</main>
+<script>
+const c=document.querySelector('#canvas'),x=c.getContext('2d'),color=document.querySelector('#color'),size=document.querySelector('#size');
+let down=false,mode='brush',undo=[],redo=[];
+function saveState(){undo.push(c.toDataURL());if(undo.length>25)undo.shift();redo=[]}
+function point(e){let r=c.getBoundingClientRect(),p=e.touches?e.touches[0]:e;return{x:(p.clientX-r.left)*c.width/r.width,y:(p.clientY-r.top)*c.height/r.height}}
+function start(e){saveState();down=true;x.beginPath();let p=point(e);x.moveTo(p.x,p.y)}
+function draw(e){if(!down)return;let p=point(e);x.lineCap='round';x.lineJoin='round';x.lineWidth=mode==='pencil'?Math.max(2,size.value/2):size.value;x.strokeStyle=mode==='eraser'?'#fff':color.value;x.lineTo(p.x,p.y);x.stroke();x.beginPath();x.moveTo(p.x,p.y)}
+function stop(){down=false;x.beginPath()}
+c.addEventListener('pointerdown',start);c.addEventListener('pointermove',draw);window.addEventListener('pointerup',stop);
+function setMode(m,id){mode=m;document.querySelectorAll('.toolbar button').forEach(b=>b.classList.remove('active'));document.querySelector(id).classList.add('active')}
+brush.onclick=()=>setMode('brush','#brush');pencil.onclick=()=>setMode('pencil','#pencil');eraser.onclick=()=>setMode('eraser','#eraser');
+clear.onclick=()=>{saveState();x.clearRect(0,0,c.width,c.height)};save.onclick=()=>{let a=document.createElement('a');a.download='Painto-Kids-Drawing.png';a.href=c.toDataURL();a.click()};
+function load(s){let i=new Image;i.onload=()=>{x.clearRect(0,0,c.width,c.height);x.drawImage(i,0,0)};i.src=s}
+undoBtn=()=>{if(undo.length){redo.push(c.toDataURL());load(undo.pop())}};redoBtn=()=>{if(redo.length){undo.push(c.toDataURL());load(redo.pop())}};
+document.querySelector('#undo').onclick=undoBtn;document.querySelector('#redo').onclick=redoBtn;
+function template(t){saveState();x.clearRect(0,0,c.width,c.height);x.strokeStyle='#333';x.lineWidth=8;x.lineCap='round';x.lineJoin='round';
+if(t==='sun'){x.beginPath();x.arc(500,310,105,0,7);for(let i=0;i<12;i++){let a=i*Math.PI/6;x.moveTo(500+130*Math.cos(a),310+130*Math.sin(a));x.lineTo(500+185*Math.cos(a),310+185*Math.sin(a))}x.stroke()}
+if(t==='house'){x.strokeRect(285,320,430,250);x.beginPath();x.moveTo(240,320);x.lineTo(500,105);x.lineTo(760,320);x.closePath();x.stroke();x.strokeRect(445,435,110,135);x.strokeRect(335,370,80,80);x.strokeRect(585,370,80,80)}
+if(t==='flower'){x.beginPath();x.arc(500,230,70,0,7);x.stroke();x.beginPath();x.moveTo(500,300);x.lineTo(500,570);x.moveTo(500,420);x.quadraticCurveTo(400,365,350,430);x.moveTo(500,465);x.quadraticCurveTo(600,400,660,475);x.stroke()}
+if(t==='balloon'){x.beginPath();x.ellipse(500,260,130,175,0,0,7);x.stroke();x.beginPath();x.moveTo(500,435);x.lineTo(475,470);x.lineTo(525,470);x.closePath();x.stroke();x.beginPath();x.moveTo(500,470);x.quadraticCurveTo(440,530,500,600);x.stroke()}
+if(t==='fish'){x.beginPath();x.ellipse(500,330,180,110,0,0,7);x.moveTo(325,330);x.lineTo(210,245);x.lineTo(210,415);x.closePath();x.moveTo(610,300);x.arc(610,300,10,0,7);x.stroke()}
+if(t==='tree'){x.beginPath();x.moveTo(450,560);x.lineTo(450,390);x.moveTo(550,560);x.lineTo(550,390);x.stroke();x.beginPath();x.arc(500,280,170,0,7);x.stroke()}
+}
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>template(b.dataset.t));
+</script>
+</body>
+</html>
